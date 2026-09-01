@@ -3,6 +3,8 @@ import type { Auth } from "googleapis";
 
 const mockCalendarListList = vi.fn();
 const mockCalendarListGet = vi.fn();
+const mockCalendarListInsert = vi.fn();
+const mockCalendarListDelete = vi.fn();
 const mockCalendarsDelete = vi.fn();
 const mockEventsList = vi.fn();
 const mockEventsGet = vi.fn();
@@ -19,6 +21,8 @@ vi.mock("googleapis", () => ({
       calendarList: {
         list: mockCalendarListList,
         get: mockCalendarListGet,
+        insert: mockCalendarListInsert,
+        delete: mockCalendarListDelete,
       },
       calendars: {
         delete: mockCalendarsDelete,
@@ -124,6 +128,40 @@ describe("CalendarService", () => {
       );
 
       expect(mockCalendarsDelete).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("subscribeCalendar", () => {
+    it("should subscribe to an existing calendar by ID", async () => {
+      mockCalendarListInsert.mockResolvedValue({
+        data: {
+          id: "c_biplus@group.calendar.google.com",
+          summary: "Verein Bisexuell Schweiz",
+          accessRole: "reader",
+          selected: true,
+        },
+      });
+
+      const result = await service.subscribeCalendar("c_biplus@group.calendar.google.com");
+
+      expect(mockCalendarListInsert).toHaveBeenCalledWith({
+        requestBody: { id: "c_biplus@group.calendar.google.com" },
+      });
+      expect(result.id).toBe("c_biplus@group.calendar.google.com");
+      expect(result.summary).toBe("Verein Bisexuell Schweiz");
+      expect(result.accessRole).toBe("reader");
+    });
+  });
+
+  describe("unsubscribeCalendar", () => {
+    it("should unsubscribe from a calendar by ID", async () => {
+      mockCalendarListDelete.mockResolvedValue({});
+
+      await service.unsubscribeCalendar("c_biplus@group.calendar.google.com");
+
+      expect(mockCalendarListDelete).toHaveBeenCalledWith({
+        calendarId: "c_biplus@group.calendar.google.com",
+      });
     });
   });
 
