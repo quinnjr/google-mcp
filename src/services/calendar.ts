@@ -101,21 +101,7 @@ export class CalendarService {
       maxResults: 250,
     });
 
-    return (response.data.items || []).map((cal) => {
-      if (!cal.id) {
-        throw new Error("Calendar API returned a calendar list entry without an id.");
-      }
-      return {
-        id: cal.id,
-        summary: cal.summary || "",
-        description: cal.description || undefined,
-        timeZone: cal.timeZone || undefined,
-        primary: cal.primary || false,
-        accessRole: cal.accessRole || undefined,
-        backgroundColor: cal.backgroundColor || undefined,
-        foregroundColor: cal.foregroundColor || undefined,
-      };
-    });
+    return (response.data.items || []).map((cal) => this.formatCalendarInfo(cal));
   }
 
   public async getCalendar(calendarId: string): Promise<CalendarInfo> {
@@ -123,16 +109,7 @@ export class CalendarService {
       calendarId,
     });
 
-    return {
-      id: response.data.id ?? calendarId,
-      summary: response.data.summary || "",
-      description: response.data.description || undefined,
-      timeZone: response.data.timeZone || undefined,
-      primary: response.data.primary || false,
-      accessRole: response.data.accessRole || undefined,
-      backgroundColor: response.data.backgroundColor || undefined,
-      foregroundColor: response.data.foregroundColor || undefined,
-    };
+    return this.formatCalendarInfo(response.data, calendarId);
   }
 
   /**
@@ -173,16 +150,7 @@ export class CalendarService {
       requestBody: { id: calendarId },
     });
 
-    return {
-      id: response.data.id!,
-      summary: response.data.summary || "",
-      description: response.data.description || undefined,
-      timeZone: response.data.timeZone || undefined,
-      primary: response.data.primary || false,
-      accessRole: response.data.accessRole || undefined,
-      backgroundColor: response.data.backgroundColor || undefined,
-      foregroundColor: response.data.foregroundColor || undefined,
-    };
+    return this.formatCalendarInfo(response.data, calendarId);
   }
 
   /**
@@ -427,6 +395,31 @@ export class CalendarService {
     });
 
     return events;
+  }
+
+  /**
+   * Maps a calendar list entry to CalendarInfo. `fallbackId` is used when the
+   * API omits the id but the caller already knows it (e.g. the id it asked
+   * for); without either, the entry is unusable, so this throws.
+   */
+  private formatCalendarInfo(
+    entry: calendar_v3.Schema$CalendarListEntry,
+    fallbackId?: string
+  ): CalendarInfo {
+    const id = entry.id ?? fallbackId;
+    if (!id) {
+      throw new Error("Calendar API returned a calendar list entry without an id.");
+    }
+    return {
+      id,
+      summary: entry.summary || "",
+      description: entry.description || undefined,
+      timeZone: entry.timeZone || undefined,
+      primary: entry.primary || false,
+      accessRole: entry.accessRole || undefined,
+      backgroundColor: entry.backgroundColor || undefined,
+      foregroundColor: entry.foregroundColor || undefined,
+    };
   }
 
   private formatEvent(event: calendar_v3.Schema$Event): CalendarEvent {
