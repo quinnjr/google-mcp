@@ -23,6 +23,7 @@ import { SlidesService } from "./services/slides.js";
 import { FormsService } from "./services/forms.js";
 import { ChatService } from "./services/chat.js";
 import { MeetService } from "./services/meet.js";
+import { PhotosService } from "./services/photos.js";
 import {
   DriveListOptionsSchema,
   DocCreateOptionsSchema,
@@ -45,6 +46,7 @@ import {
   GmailGetAttachmentSchema,
   GmailReplySchema,
   GmailSendSchema,
+  PhotosUploadSchema,
 } from "./types/index.js";
 
 // Email bodies are written by arbitrary senders, and HTML gives an attacker
@@ -115,6 +117,7 @@ export class GoogleWorkspaceMCPServer {
   private forms: FormsService | null = null;
   private chat: ChatService | null = null;
   private meet: MeetService | null = null;
+  private photos: PhotosService | null = null;
 
   constructor() {
     this.server = new Server(
@@ -148,6 +151,7 @@ export class GoogleWorkspaceMCPServer {
       this.forms = new FormsService(client);
       this.chat = new ChatService(client);
       this.meet = new MeetService(client);
+      this.photos = new PhotosService(client);
     }
   }
 
@@ -513,6 +517,43 @@ export class GoogleWorkspaceMCPServer {
                 },
               },
               required: ["fileId", "newName"],
+            },
+          },
+
+          // Google Photos Tools
+          {
+            name: "photos_upload_media_item",
+            description:
+              "Upload a new photo or video to Google Photos. " +
+              "Provide exactly one of content (base64) or filePath (read directly off local disk).",
+            inputSchema: {
+              type: "object",
+              properties: {
+                content: {
+                  type: "string",
+                  description:
+                    "Base64-encoded file content. Requires filename. Use filePath instead for local files - avoids inflating the request with base64.",
+                },
+                filePath: {
+                  type: "string",
+                  description:
+                    "Path to a local file to upload (e.g. a path returned by gmail_download_attachment). Filename defaults to the file's basename.",
+                },
+                filename: {
+                  type: "string",
+                  description:
+                    "Filename for the uploaded media item. Required with content; optional with filePath (defaults to its basename).",
+                },
+                mimeType: {
+                  type: "string",
+                  description: "MIME type of the file, e.g. image/jpeg",
+                },
+                description: {
+                  type: "string",
+                  description: "Description for the media item (optional)",
+                },
+              },
+              required: ["mimeType"],
             },
           },
 
@@ -3385,6 +3426,20 @@ export class GoogleWorkspaceMCPServer {
         if (name === "drive_rename_file") {
           const { fileId, newName } = args as { fileId: string; newName: string };
           const result = await this.requireDrive().renameFile(fileId, newName);
+          return {
+            content: [
+              {
+                type: "text",
+                text: JSON.stringify(result, null, 2),
+              },
+            ],
+          };
+        }
+
+        // Google Photos tools
+        if (name === "photos_upload_media_item") {
+          const options = PhotosUploadSchema.parse(args);
+          const result = await this.photos!.uploadMediaItem(options);
           return {
             content: [
               {
