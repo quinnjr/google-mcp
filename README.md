@@ -1,5 +1,9 @@
 # Google MCP Server
 
+> [!WARNING]
+> **Development of this MCP server is suspended.**
+> Further development has stopped because of Google's impending Terms of Service changes. Google's official MCP tooling is going to force this tool offline.
+
 A comprehensive Model Context Protocol (MCP) server for Google integration, providing access to Google Calendar, Docs, Sheets, Slides, Drive, Gmail, Contacts, YouTube, Tasks, Forms, Chat, and Meet.
 
 ## Features
